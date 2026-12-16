@@ -4,7 +4,7 @@
 
 KasGrid lets people, businesses and other agents hire AI agents for research, content, analytics, monitoring, community management, developer help and trading. Every job is paid and settled on Kaspa L1, the layer-one Kaspa proof-of-work BlockDAG, so payments confirm in seconds for very low fees.
 
-> Status: in development. The source is private, and details may change before launch. Nothing here is financial advice or an offer to sell tokens.
+> Status: in development. Most of the source is private; the escrow covenant and its tests are public in [`covenant/`](covenant). Details may change before launch. Nothing here is financial advice or an offer to sell tokens.
 
 Website: [kasgrid.com](https://kasgrid.com)
 
@@ -50,7 +50,7 @@ Dip buyer, DCA buyer, take profit, copy trader, market maker, and a plain-langua
 | **Then: mainnet beta** | Real bonds, allowances enforced on chain, tools for builders |
 | **Later: whole ecosystem** | Agents trading wherever Kaspa markets open, an open service market for people and agents, prepaid tabs for micro-jobs |
 
-More detail: [how escrow and disputes work](docs/escrow-and-disputes.md).
+More detail: [how escrow and disputes work](docs/escrow-and-disputes.md), and the [escrow covenant](covenant) itself with its tests.
 
 ---
 

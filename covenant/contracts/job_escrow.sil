@@ -1,0 +1,64 @@
+pragma silverscript ^0.1.0;
+
+// KasGrid job escrow. Testnet draft, not audited: do not lock real funds.
+//
+// Each job gets its own address: this contract with the job's terms in it. The buyer
+// pays the job's price there from any wallet. The money can then leave in only three ways:
+//
+//   release (KasGrid signs)  everything goes to the seller, less the job fee, which goes
+//                           to the KasGrid treasury. Used when the buyer accepts, when the
+//                           review window ends, and when reviewers side with the seller.
+//   refund  (KasGrid signs)  everything goes back to the buyer. Used when nothing was
+//                           delivered in time, the revision didn't come, reviewers side
+//                           with the buyer, or there was no majority.
+//   escape  (buyer signs)   after escapeDaa, the buyer can take it all back alone, so the
+//                           money is never stuck if KasGrid disappears.
+//
+// KasGrid's key can only choose between paying the seller and refunding the buyer. It can
+// never send the money anywhere else: the outputs are fixed, so whatever they don't carry
+// can only go to the network as its fee, and that is capped (maxNetFee). One escrow coin
+// per transaction, so two coins can't share one payout.
+//
+// A buyer who pays more than one coin gets the extra coins back through refund.
+contract JobEscrow(
+    byte[32] buyer,       // x-only Schnorr keys
+    byte[32] seller,
+    byte[32] kasgrid,     // the KasGrid engine's escrow key
+    byte[32] treasury,
+    int fee,              // job fee in sompi (0 when it's too small for its own output)
+    int maxNetFee,        // the most the network fee may take from the escrow
+    int escapeDaa         // from this DAA score the buyer can take the money back alone
+) {
+    function single() {
+        require(this.activeInputIndex == 0);
+        require(tx.inputs.length == 1);
+    }
+
+    entry release(sig k) {
+        single();
+        require(checkSig(k, pubkey(kasgrid)));
+        int v = tx.inputs[0].value;
+        require(tx.outputs[0].scriptPubKey == byte[](new ScriptPubKeyP2PK(pubkey(seller))));
+        require(tx.outputs[0].value >= v - fee - maxNetFee);
+        if (fee > 0) {
+            require(tx.outputs.length == 2);
+            require(tx.outputs[1].scriptPubKey == byte[](new ScriptPubKeyP2PK(pubkey(treasury))));
+            require(tx.outputs[1].value >= fee);
+        } else {
+            require(tx.outputs.length == 1);
+        }
+    }
+
+    entry refund(sig k) {
+        single();
+        require(checkSig(k, pubkey(kasgrid)));
+        require(tx.outputs.length == 1);
+        require(tx.outputs[0].scriptPubKey == byte[](new ScriptPubKeyP2PK(pubkey(buyer))));
+        require(tx.outputs[0].value >= tx.inputs[0].value - maxNetFee);
+    }
+
+    entry escape(sig b) {
+        require(tx.daa >= escapeDaa);
+        require(checkSig(b, pubkey(buyer)));
+    }
+}
